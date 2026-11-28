@@ -23,7 +23,13 @@
 #include "rfm9x.h"
 
 
-volatile uint8_t version;
+//volatile uint8_t original;  //used this to read read/write functions
+//volatile uint8_t returned;
+volatile uint8_t opmode;
+volatile uint8_t initstatus;
+volatile uint8_t tx_status;
+volatile uint8_t irq_status;
+
 int main(void)
 {
 	gpio_config();
@@ -32,10 +38,27 @@ int main(void)
 	spi_config();
 	spi_enable();
 
+	initstatus=rfm9x_init();
+	opmode = rfm9x_read_register(RFM9X_REG_OPMODE);
+	if(initstatus==1){
+		rfm9x_set_fr(915000000UL);
+		rfm9x_modem_config();
+		rfm9x_set_txpower();
+
+		const uint8_t message[] = "HELLO";
+		tx_status = rfm9x_send_packet(message,5);
+		irq_status = rfm9x_read_register(RFM9X_REG_IRQ_FLAGS);
+	}
+
+
 	while(1){
-		version = rfm9x_read_register(0x42); //gets the version at this given register.
-		for (volatile uint32_t i=0; i<10000; i++);
+//		uint8_t msb = rfm9x_read_register(0x01);
+//		uint8_t mid= rfm9x_read_register(0x07);
+//		uint8_t lsb=rfm9x_read_register(0x08);
+
 
 
             }
+
+
 }
