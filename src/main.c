@@ -25,11 +25,13 @@
 
 //volatile uint8_t original;  //used this to read read/write functions
 //volatile uint8_t returned;
-volatile uint8_t opmode;
+volatile uint8_t version;
 volatile uint8_t initstatus;
 volatile uint8_t tx_status;
 volatile uint8_t irq_status;
-
+volatile uint8_t rx_status;
+volatile uint8_t rx_length;
+uint8_t rx_buffer[64];
 int main(void)
 {
 	gpio_config();
@@ -38,16 +40,21 @@ int main(void)
 	spi_config();
 	spi_enable();
 
+
+
 	initstatus=rfm9x_init();
-	opmode = rfm9x_read_register(RFM9X_REG_OPMODE);
+//	opmode = rfm9x_read_register(RFM9X_REG_OPMODE);
 	if(initstatus==1){
+
 		rfm9x_set_fr(915000000UL);
 		rfm9x_modem_config();
 		rfm9x_set_txpower();
 
 		const uint8_t message[] = "HELLO";
-		tx_status = rfm9x_send_packet(message,5);
-		irq_status = rfm9x_read_register(RFM9X_REG_IRQ_FLAGS);
+		tx_status = rfm9x_send_packet(message,sizeof(message)-1);
+		if (tx_status==1){
+			rfm9x_start_rx();
+		}
 	}
 
 
@@ -56,7 +63,14 @@ int main(void)
 //		uint8_t mid= rfm9x_read_register(0x07);
 //		uint8_t lsb=rfm9x_read_register(0x08);
 
+		if(tx_status && initstatus && !rx_status){
+			rx_length=rfm9x_receive_packet(rx_buffer, sizeof(rx_buffer)-1);
+			if(rx_length>0){
+				rx_buffer[rx_length]='\0';
+				rx_status=1;
+			}
 
+		}
 
             }
 
