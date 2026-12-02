@@ -51,6 +51,7 @@ void rfm9x_modem_config(void){
 	rfm9x_write_register(RFM9X_REG_MODEM_CONFIG3,0x04);
 	rfm9x_write_register(RFM9X_REG_PREAMBLE_MSB,0x00 );
 	rfm9x_write_register(RFM9X_REG_PREAMBLE_LSB,0x08);
+	rfm9x_write_register(0x39,0x12); //sync word
 
 }
 
@@ -113,7 +114,47 @@ uint8_t rfm9x_send_packet(const uint8_t *data, uint8_t length){// here data is t
 
 	rfm9x_write_register(RFM9X_REG_IRQ_FLAGS,0x08);
 	return 1;
+}
 
+void rfm9x_start_rx(void){
+	rfm9x_write_register(RFM9X_REG_OPMODE, 0x81);
+	rfm9x_write_register(RFM9X_REG_RX_BASE_ADDR, 0x00); //Received buffer starts here
+	rfm9x_write_register(RFM9X_REG_IRQ_FLAGS, 0xFF); //clears all the irq flags
+	rfm9x_write_register(RFM9X_REG_OPMODE,0x85); //RX continuous mode
+}
+
+uint8_t rfm9x_receive_packet(uint8_t *buffer, uint8_t capacity){
+	uint8_t flag = rfm9x_read_register(RFM9X_REG_IRQ_FLAGS);
+
+	//chek for the Rxdone
+	if(!(flag & (1U<<6))){ //Rxdone =0 no packet recieved yet
+		return 0;			//if that's the case return back to the main function
+	}
+
+	//check for hte CRC error
+	if((flag & (1U<<5))){ //returns to the main function if there is CRC_ERROR
+			rfm9x_write_register(RFM9X_REG_IRQ_FLAGS,0x60);//clear Rxdone and CRC error before returning to main
+			return 0;
+			}
+
+	//Read recieved payload length
+	uint8_t length= rfm9x_read_register(RFM9X_REG_RX_NB_BYTES);
+
+	//check if it's under the capacity, otherwise buffer overflow
+	if(length > capacity){
+		rfm9x_write_register(RFM9X_REG_IRQ_FLAGS,0x40); //clear the Rxdone status
+		return 0; //writing 1 to the 1U<<6 clears the Rxdone flag
+	}
+
+	uint8_t current = rfm9x_read_register(RFM9X_REG_RX_CURR_ADDR);//access the RX pointer
+	rfm9x_write_register(RFM9X_REG_FIFO_ADDR_PTR,current);// pointing the fifo pointer at the rx pointer
+
+	for(uint8_t i=0; i<length; i++){
+		buffer[i]= rfm9x_read_register(RFM9X_REG_FIFO); //fifo itself increments the pointer after each read
+				//so just reading the register value automatically increments the pointer on each iteration
+	}
+	rfm9x_write_register(RFM9X_REG_IRQ_FLAGS,0x40); //clear the RxDone
+	return length;
 
 
 }
