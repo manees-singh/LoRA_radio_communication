@@ -27,8 +27,12 @@
 #define RFM9X_REG_OPMODE 0x01
 #define RFM9X_REG_FIFO_ADDR_PTR 0x0D
 #define RFM9X_REG_TX_BASE_ADDR 0x0E
+#define RFM9X_REG_RX_BASE_ADDR 0x0F
+#define RFM9X_REG_RX_CURR_ADDR 0x10
 #define RFM9X_PAYLOAD_LENGTH 0x22
+#define RFM9X_REG_FIFO_RX_BYTE_AD_PTR 0x25
 #define RFM9X_REG_IRQ_FLAGS 0x12
+#define RFM9X_REG_RX_NB_BYTES 0x13
 
 //different modes on lora, changing the values of reg_opmode
 #define RFM9X_MODE_SLEEP        0x00
@@ -49,6 +53,8 @@ void rfm9x_modem_config(void);
 void rfm9x_set_txpower(void);
 uint8_t rfm9x_init(void);
 uint8_t rfm9x_send_packet(const uint8_t *data, uint8_t length);
+void rfm9x_start_rx(void);
+uint8_t rfm9x_receive_packet(uint8_t *buffer, uint8_t capacity);
 
 
 
